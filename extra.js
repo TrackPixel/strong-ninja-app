@@ -48,7 +48,7 @@ setInterval(()=>{try{if(window.SN_AUTH&&SN_AUTH.ready()&&!get()&&!document.query
 
 // Strong Ninja: meer talen (via Google Translate) + platform bijhouden (playstore / oud / nieuw) voor de admin
 (()=>{const en=()=>document.documentElement.lang==='en';const T=(n,e)=>en()?e:n;
-const LANGS=[['nl','Nederlands'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['it','Italiano'],['pl','Polski'],['ro','Română'],['tr','Türkçe'],['ru','Русский'],['uk','Українська'],['ar','العربية'],['ur','اردو'],['hi','हिन्दी'],['bn','বাংলা'],['zh-CN','中文'],['ja','日本語'],['ko','한국어'],['id','Bahasa Indonesia'],['tl','Filipino'],['sw','Kiswahili']];
+const LANGS=[['nl','Nederlands'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['it','Italiano'],['pl','Polski'],['ro','Română'],['tr','Türkçe'],['ru','Русский'],['uk','Українська'],['ar','العربية'],['ur','اردو'],['hi','हिन्दी'],['bn','বাংলা'],['zh-CN','中文'],['ja','日本語'],['ko','한국어'],['id','Bahasa Indonesia'],['tl','Filipino'],['sw','Kiswahili'],['vi','Tiếng Việt'],['ta','தமிழ்'],['zh-TW','繁體中文 (粵)'],['fa','فارسی'],['th','ไทย']];
 const LK='strongninja_lang2';const cur=()=>{try{return localStorage.getItem(LK)||''}catch(e){return ''}};
 const kill=()=>{const x='googtrans=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';document.cookie=x;document.cookie=x+';domain='+location.hostname};
 function loadGT(to){const base=en()?'en':'nl';document.cookie='googtrans=/'+base+'/'+to+';path=/';if(window.google&&google.translate)return;
@@ -102,3 +102,8 @@ setInterval(()=>{paint();grab()},2000);})();
 
 // Strong Ninja: alle sporten laden (sports.js staat naast deze file)
 (()=>{const b=(document.currentScript&&document.currentScript.src)||location.href;const sc=document.createElement('script');sc.src=new URL('sports.js',b).href+'?v='+Math.floor(Date.now()/36e5);document.body.appendChild(sc)})();
+
+// Strong Ninja: bovenbalk netjes (nooit knoppen over elkaar) + beheerder ook bovenaan zwart met goud
+(()=>{const st=document.createElement('style');st.textContent='.top{row-gap:8px}.top .logo{flex:0 0 auto;min-width:0}.top .logoimg{max-width:46vw;height:auto;max-height:44px}.top .belt{flex:0 0 auto}.top>button{flex:0 0 auto}';document.head.appendChild(st);
+ const fix=()=>{try{if(!(window.SN_AUTH&&SN_AUTH.isAdmin&&SN_AUTH.isAdmin()))return;const n=document.getElementById('beltName'),s=document.getElementById('beltSwatch');if(!n||!s)return;const t=document.documentElement.lang==='en'?'Black & gold':'Zwart met goud';if(n.textContent!==t)n.textContent=t;const bg='linear-gradient(90deg,#111 0 60%,#d4af37 60%)';if(s.style.background.indexOf('gradient')<0){s.style.background=bg;s.style.borderColor='#d4af37'}}catch(e){}};
+ const n=document.getElementById('beltName');if(n)new MutationObserver(fix).observe(n,{childList:true,characterData:true,subtree:true});const sw=document.getElementById('beltSwatch');if(sw)new MutationObserver(fix).observe(sw,{attributes:true,attributeFilter:['style']});setInterval(fix,2000);fix()})();
