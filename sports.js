@@ -12,7 +12,9 @@ const en=()=>document.documentElement.lang==='en';const T=(n,e)=>en()?e:n;
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{try{if(typeof day==='function')return day()}catch(e){}return new Date().toISOString().slice(0,10)};
-const MK='strongninja_mysports',DK='strongninja_sportdone';
+const MK='strongninja_mysports',DK='strongninja_sportdone',PK='strongninja_sportplan';
+const DAYS=()=>en()?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Ma','Di','Wo','Do','Vr','Za','Zo'];const wd=()=>(new Date().getDay()+6)%7;
+const plan=()=>{const P=ld(PK,{});return P&&typeof P==='object'&&!Array.isArray(P)?P:{}};
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}};
 let MY=ld(MK,[]);const all=()=>MY.concat(SP);
@@ -42,19 +44,34 @@ const st=document.createElement('style');st.textContent=`.snSp input{width:100%;
 .snSpHd{display:flex;align-items:center;gap:10px}.snSpHd b{font-size:22px;flex:1}.snSpHd button,.snSpBtn{border:0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:44px}.snSpX{background:rgba(255,255,255,.15);color:#fff}.snSpBtn{background:#16c6dc;color:#05252b}.snSpBtn.alt{background:rgba(255,255,255,.15);color:#fff}
 .snSpDr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1)}.snSpDr div{flex:1}.snSpDr small{opacity:.7;display:block}.snSpOk{color:#4ade80;font-weight:900}
 .snSpPl{text-align:center;padding:10px 0}.snSpEm{font-size:64px;display:inline-block;animation:snSpB 1s ease-in-out infinite}@keyframes snSpB{50%{transform:translateY(-14px) scale(1.06)}}@media(prefers-reduced-motion:reduce){.snSpEm{animation:none}}
+.snSpPlanBox{margin-bottom:12px;padding:12px;border-radius:14px;background:rgba(22,198,220,.1);border:1px solid rgba(22,198,220,.35)}.snSpWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;text-align:center}.snSpWeek div{padding:6px 2px;border-radius:10px;background:rgba(127,127,127,.1);font-size:18px;line-height:1.3;min-height:48px}.snSpWeek div.on{outline:2px solid #16c6dc}.snSpWeek small{display:block;font-size:11px;font-weight:800;opacity:.8}.snSpWeek em{opacity:.4;font-style:normal}
+.snSpPlanM{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15)}.snSpDays{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.snSpDays button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font-weight:800;cursor:pointer}.snSpDays button[aria-pressed=true]{background:#16c6dc;color:#05252b;border-color:#16c6dc}
 .snSpT{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}.snSpBar{height:10px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:8px 0 12px}.snSpBar i{display:block;height:100%;background:#16c6dc;width:0}`;document.head.appendChild(st);
 let q='',ask=false;
 function card(){if(document.getElementById('snSp'))return true;const h=document.getElementById('trTitle');if(!h)return false;
- const c=document.createElement('div');c.className='card snSp notranslate-no';c.id='snSp';c.style.marginBottom='18px';h.parentNode.insertBefore(c,h);c.innerHTML=`<h3 id="snSpH" style="margin-top:0"></h3><p class="mut" id="snSpI" style="margin-top:0"></p><input id="snSpQ" type="search" autocomplete="off"><div id="snSpR"></div>`;
+ const c=document.createElement('div');c.className='card snSp notranslate-no';c.id='snSp';c.style.marginBottom='18px';h.parentNode.insertBefore(c,h);c.innerHTML=`<h3 id="snSpH" style="margin-top:0"></h3><p class="mut" id="snSpI" style="margin-top:0"></p><div id="snSpPlan"></div><input id="snSpQ" type="search" autocomplete="off"><div id="snSpR"></div>`;
  const inp=c.querySelector('#snSpQ');inp.addEventListener('input',()=>{q=inp.value;ask=false;list()});c.addEventListener('click',onClick);paint();return true}
 function paint(){const h=document.getElementById('snSpH');if(!h)return;h.textContent=T('🏅 Alle sporten','🏅 All sports');document.getElementById('snSpI').textContent=T('Zoek je sport en oefen ze met een timer. Elke dag andere oefeningen.','Find your sport and practise it with a timer. New exercises every day.');document.getElementById('snSpQ').placeholder=T('Zoek een sport, bv. badminton','Search a sport, e.g. badminton');list()}
 function match(){const n=norm(q).trim();if(!n){const p=POP.map(id=>SP.find(s=>s[0]===id)).filter(Boolean);return MY.concat(p)}return all().filter(s=>norm(s[2]+' '+s[3]+' '+s[5]).includes(n)).slice(0,40)}
-function list(){const r=document.getElementById('snSpR');if(!r)return;const m=match();const DM=doneMap()[today()]||{};
+function list(){planCard();const r=document.getElementById('snSpR');if(!r)return;const m=match();const DM=doneMap()[today()]||{};
  if(!m.length){r.innerHTML=`<div class="snSpNone"><b>${T('Geen sport gevonden','No sport found')}</b><p class="mut" style="margin:4px 0">${T('Beschrijf je sport. Je krijgt meteen een eerste training, en we sturen ze door zodat ze met echte oefeningen in de collectie komt.','Describe your sport. You get a first training right away, and we send it on so it gets added to the collection with real exercises.')}</p>
  <input id="snSpN" maxlength="50" value="${esc(q)}" placeholder="${T('Naam van de sport','Name of the sport')}"><textarea id="snSpD" maxlength="500" placeholder="${T('Hoe werkt je sport? Wat doe je ermee?','How does your sport work? What do you do?')}"></textarea>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="req">${T('➕ Maak en stuur door','➕ Create and send')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q+' '+T('sport oefeningen thuis','sport drills at home'))}">🔎 ${T('Zoek op internet','Search the web')}</a></div><p id="snSpM" class="mut" style="margin:6px 0 0"></p></div>`;return}
  r.innerHTML=`<div class="snSpGrid">${m.map(s=>`<button type="button" data-s="${esc(s[0])}" class="${DM[s[0]]&&DM[s[0]].length>=4?'done':''}"><span>${esc(s[1])}</span>${esc(nm(s))}</button>`).join('')}</div>`}
 function onClick(e){const b=e.target.closest('[data-s],[data-a]');if(!b)return;if(b.dataset.s){openSport(b.dataset.s);return}if(b.dataset.a==='req')request()}
+// ---------- trainingsschema ----------
+function planCard(){const el=document.getElementById('snSpPlan');if(!el)return;const P=plan(),D=DAYS(),w=wd(),DM=doneMap()[today()]||{};
+ const ids=Object.keys(P).filter(id=>(P[id]||[]).length&&all().some(x=>x[0]===id));
+ if(!ids.length){el.innerHTML='';return}
+ const sp=id=>all().find(x=>x[0]===id);const chip=id=>{const s=sp(id),ok=DM[id]&&DM[id].length>=4;return `<button type="button" data-s="${esc(id)}" class="${ok?'done':''}"><span>${esc(s[1])}</span>${esc(nm(s))}${ok?' ✓':''}</button>`};
+ const tod=ids.filter(id=>P[id].includes(w));
+ el.innerHTML=`<div class="snSpPlanBox"><b>📅 ${T('Mijn trainingsschema','My training schedule')}</b>
+ <p class="mut" style="margin:4px 0 0">${T('Vandaag','Today')} (${D[w]}): ${tod.length?'':T('rustdag 😴','rest day 😴')}</p>${tod.length?`<div class="snSpGrid" style="margin-top:6px">${tod.map(chip).join('')}</div>`:''}
+ <div class="snSpWeek">${D.map((d,i)=>{const l=ids.filter(id=>P[id].includes(i));return `<div class="${i===w?'on':''}"><small>${d}</small>${l.map(id=>`<span title="${esc(nm(sp(id)))}">${esc(sp(id)[1])}</span>`).join('')||'<em>·</em>'}</div>`}).join('')}</div></div>`}
+function planBox(s){const P=plan(),days=P[s[0]]||[],D=DAYS();
+ if(!days.length)return `<div class="snSpPlanM"><button type="button" class="snSpBtn" data-plan="add">📅 ${T('Zet in mijn trainingsschema','Add to my training schedule')}</button></div>`;
+ return `<div class="snSpPlanM"><b>📅 ${T('In je trainingsschema op:','In your schedule on:')}</b><div class="snSpDays">${D.map((d,i)=>`<button type="button" data-day="${i}" aria-pressed="${days.includes(i)}">${d}</button>`).join('')}</div><button type="button" class="snSpBtn alt" data-plan="del" style="margin-top:8px">${T('Uit schema halen','Remove from schedule')}</button></div>`}
+function setPlan(id,days){const P=plan();if(days&&days.length)P[id]=days.slice().sort();else delete P[id];sv(PK,P)}
 // ---------- sport aanvragen ----------
 function guess(t){t=norm(t);const R=[['racket','racket'],['zwem','water'],['water','water'],['boot','water'],['sneeuw','winter'],['ijs','winter'],['vecht','vecht'],['trap','vecht'],['stoot','vecht'],['dans','dans'],['fiets','fiets'],['loop','atletiek'],['ren','atletiek'],['spring','atletiek'],['mik','precisie'],['gooi','precisie'],['bal','bal'],['team','team'],['denk','denk']];for(const[k,c]of R)if(t.includes(k))return c;return 'overig'}
 async function request(){const n=(document.getElementById('snSpN').value||'').trim(),d=(document.getElementById('snSpD').value||'').trim(),M=document.getElementById('snSpM');
@@ -77,7 +94,7 @@ function view(){if(!cur)return;const{s,dr}=cur;const n=dr.filter((d,i)=>isDone(s
  ov.innerHTML=`<div class="snSpBox"><div class="snSpHd"><span style="font-size:34px">${esc(s[1])}</span><b>${esc(nm(s))}</b><button type="button" class="snSpX" data-x="1" aria-label="${T('Sluiten','Close')}">✕</button></div>
  <p style="opacity:.8;margin:6px 0 4px">${T('Training van vandaag','Today\'s training')} · ${n}/${dr.length} ✓ <span style="opacity:.7">(${T('morgen andere oefeningen','new exercises tomorrow')})</span></p>
  ${run?player():dr.map((d,i)=>`<div class="snSpDr"><div><b>${esc(dn(d))}</b><small>${d[2]} × ${esc(rp(d))}</small></div>${isDone(s[0],i)?'<span class="snSpOk">✓</span>':`<button type="button" class="snSpBtn" data-go="${i}">▶ Start</button>`}</div>`).join('')}
- ${run?'':(n>=dr.length?`<p style="margin-top:12px;font-weight:800;color:#4ade80">🏅 ${T('Alles klaar voor vandaag. Knap!','All done for today. Well done!')}</p>`:`<p style="opacity:.7;font-size:13px;margin-top:10px">${T('Druk op Start en doe mee tot de tijd om is. Dan krijg je je vinkje.','Press Start and keep going until the time is up. Then you get your tick.')}</p>`)}</div>`}
+ ${run?'':(n>=dr.length?`<p style="margin-top:12px;font-weight:800;color:#4ade80">🏅 ${T('Alles klaar voor vandaag. Knap!','All done for today. Well done!')}</p>`:`<p style="opacity:.7;font-size:13px;margin-top:10px">${T('Druk op Start en doe mee tot de tijd om is. Dan krijg je je vinkje.','Press Start and keep going until the time is up. Then you get your tick.')}</p>`)}${run?'':planBox(s)}</div>`}
 function player(){const r=run,d=cur.dr[r.i];const left=Math.max(0,Math.ceil(r.left));const mm=Math.floor(left/60),ss=String(left%60).padStart(2,'0');const tot=r.rest?15:r.per;
  return `<div class="snSpPl"><span class="snSpEm">${r.rest?'😮‍💨':esc(cur.s[1])}</span><div style="font-weight:800;font-size:18px;margin-top:6px">${r.rest?T('Even rusten','Quick rest'):esc(dn(d))}</div><div style="opacity:.8">${T('Set','Set')} ${r.set}/${r.sets}${r.rest?'':' · '+esc(rp(d))}</div>
  <div class="snSpT" id="snSpT">${mm}:${ss}</div><div class="snSpBar"><i id="snSpBarI" style="width:${Math.round((1-r.left/tot)*100)}%"></i></div>
@@ -89,6 +106,8 @@ function tick(){if(!run||run.paused)return;const now=Date.now();run.left-=(now-r
 function stopRun(){if(run&&run.tm)clearInterval(run.tm);run=null}
 ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===ov&&!run){ov.hidden=true;list()}return}
  if(b.dataset.x){stopRun();ov.hidden=true;list();return}if(b.dataset.go!=null){start(+b.dataset.go);return}
+ if(b.dataset.plan&&cur){const id=cur.s[0];if(b.dataset.plan==='add'){setPlan(id,[wd()]);toast(T('📅 In je trainingsschema gezet! Kies je dagen.','📅 Added to your schedule! Pick your days.'))}else{setPlan(id,[]);toast(T('Uit je schema gehaald.','Removed from your schedule.'))}view();planCard();return}
+ if(b.dataset.day!=null&&cur){const id=cur.s[0],i=+b.dataset.day;let d=(plan()[id]||[]).slice();d=d.includes(i)?d.filter(x=>x!==i):d.concat(i);setPlan(id,d);view();planCard();return}
  if(b.dataset.p){run.paused=!run.paused;run.last=Date.now();view();return}if(b.dataset.stop){stopRun();view();return}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden&&!run){ov.hidden=true;list()}});
 const boot=setInterval(()=>{if(card())clearInterval(boot)},800);
