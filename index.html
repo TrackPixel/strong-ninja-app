@@ -322,6 +322,8 @@ const xp=()=>{let x=0;for(const d of Object.values(S.days)){for(const[k,p]of QUE
 const beltIdx=x=>{let i=0;BELTS.forEach(([m],j)=>{if(x>=m)i=j});return i};
 const toast=m=>{const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)};
 const withLvl=fn=>{const b=beltIdx(xp());fn();save();const a=beltIdx(xp());if(a>b)toast(t('lvl').replace('{b}',t('bn')[a]));render()};
+// kleine brug voor extra onderdelen (bv. Alle sporten): een training als gedaan tellen
+window.SN_APP={workout:k=>{const d=D(day());if(d.w.includes(k))return false;withLvl(()=>d.w.push(k));return true},xp:()=>xp()};
 
 function streak(){let n=0,o=qCount(S.days[day()])>=3?0:1;while(qCount(S.days[day(o)])>=3){n++;o++}return n}
 function load(){const L={sh:0,ch:0,ar:0,ab:0,lg:0};for(let o=0;o<7;o++){const d=S.days[day(o)];if(!d)continue;for(const p of d.w||[])for(const e of (allProgs()[p]||[]))for(const g of e[3])L[g]+=e[1]}const mx=Math.max(6,...Object.values(L));for(const k in L)L[k]/=mx;return L}
