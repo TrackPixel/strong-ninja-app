@@ -1,5 +1,5 @@
 // Strong Ninja: logo's (als bestanden op GitHub) + wisselen tussen oude (VS Code) en nieuwe (GitHub) versie met automatisch inloggen
-(()=>{const OLD='https://galloping-friendly-cabinet-609.vscodeedu.app',NEW='https://seppgielen.github.io',NEWP=NEW+'/strong-ninja/',OLDP=OLD+'/';
+(()=>{const OLD='https://galloping-friendly-cabinet-609.vscodeedu.app',GH=/\.github\.io$/.test(location.hostname),NEW=GH?location.origin:'https://seppgielen.github.io',NEWP=NEW+(GH?'/'+location.pathname.split('/')[1]+'/':'/strong-ninja/'),OLDP=OLD+'/';
 const IMG=NEWP;window.SN_IMG={wm:IMG+'wm.webp',face:IMG+'face.webp',banner:IMG+'banner.webp'};
 const isOld=location.origin===OLD,isNew=location.origin===NEW;if(!isOld&&!isNew)return;
 const other=isOld?NEW:OLD,otherP=isOld?NEWP:OLDP;const en=()=>document.documentElement.lang==='en';
