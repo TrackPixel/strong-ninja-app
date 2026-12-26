@@ -17,7 +17,7 @@ const DAYS=()=>en()?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Ma','Di','Wo',
 const plan=()=>{const P=ld(PK,{});return P&&typeof P==='object'&&!Array.isArray(P)?P:{}};
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}};
-let MY=ld(MK,[]);const all=()=>MY.concat(SP);
+let MY=ld(MK,[]);const all=()=>MY.concat(SP.filter(x=>!MY.some(m=>m[0]===x[0])));
 const nm=s=>en()?s[3]:s[2];const dn=d=>en()?d[1]:d[0];
 const rp=d=>en()?String(d[3]).replace('kant','side'):d[3];
 const POP=['voetbal','basketbal','badminton','tennis','zwemmen','hardlopen','fietsen','judo','volleybal','hockey','hiphop','skateboarden'];
@@ -50,7 +50,7 @@ const st=document.createElement('style');st.textContent=`.snSp input{width:100%;
 .snSpT{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;margin:6px 0}.snSpBar{height:10px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:8px 0 12px}.snSpBar i{display:block;height:100%;background:#16c6dc;width:0}`;document.head.appendChild(st);
 let q='',ask=false;
 function card(){if(document.getElementById('snSp'))return true;const h=document.getElementById('trTitle');if(!h)return false;
- const c=document.createElement('div');c.className='card snSp notranslate-no';c.id='snSp';c.style.marginBottom='18px';h.parentNode.insertBefore(c,h);c.innerHTML=`<h3 id="snSpH" style="margin-top:0"></h3><p class="mut" id="snSpI" style="margin-top:0"></p><div id="snSpPlan"></div><input id="snSpQ" type="search" autocomplete="off"><div id="snSpR"></div>`;
+ const c=document.createElement('div');c.className='card snSp notranslate-no';c.id='snSp';c.style.marginBottom='18px';h.parentNode.insertBefore(c,h);c.innerHTML=`<h3 id="snSpH" style="margin-top:0"></h3><p class="mut" id="snSpI" style="margin-top:0"></p><div id="snSpAdm"></div><div id="snSpPlan"></div><input id="snSpQ" type="search" autocomplete="off"><div id="snSpR"></div>`;
  const inp=c.querySelector('#snSpQ');inp.addEventListener('input',()=>{q=inp.value;ask=false;list()});c.addEventListener('click',onClick);paint();return true}
 function paint(){const h=document.getElementById('snSpH');if(!h)return;h.textContent=T('🏅 Alle sporten','🏅 All sports');document.getElementById('snSpI').textContent=T('Zoek je sport en oefen ze met een timer. Elke dag andere oefeningen.','Find your sport and practise it with a timer. New exercises every day.');document.getElementById('snSpQ').placeholder=T('Zoek een sport, bv. badminton','Search a sport, e.g. badminton');list()}
 function match(){const n=norm(q).trim();if(!n){const p=POP.map(id=>SP.find(s=>s[0]===id)).filter(Boolean);return MY.concat(p)}return all().filter(s=>norm(s[2]+' '+s[3]+' '+s[5]).includes(n)).slice(0,40)}
@@ -59,7 +59,7 @@ function list(){planCard();const r=document.getElementById('snSpR');if(!r)return
  <input id="snSpN" maxlength="50" value="${esc(q)}" placeholder="${T('Naam van de sport','Name of the sport')}"><textarea id="snSpD" maxlength="500" placeholder="${T('Hoe werkt je sport? Wat doe je ermee?','How does your sport work? What do you do?')}"></textarea>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="req">${T('➕ Maak en stuur door','➕ Create and send')}</button><a class="btn alt" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q+' '+T('sport oefeningen thuis','sport drills at home'))}">🔎 ${T('Zoek op internet','Search the web')}</a></div><p id="snSpM" class="mut" style="margin:6px 0 0"></p></div>`;return}
  r.innerHTML=`<div class="snSpGrid">${m.map(s=>`<button type="button" data-s="${esc(s[0])}" class="${DM[s[0]]&&DM[s[0]].length>=4?'done':''}"><span>${esc(s[1])}</span>${esc(nm(s))}</button>`).join('')}</div>`}
-function onClick(e){const b=e.target.closest('[data-s],[data-a],[data-unplan]');if(!b)return;if(b.dataset.unplan){setPlan(b.dataset.unplan,[]);list();toast(T('🗑 Uit je schema gewist.','🗑 Removed from your schedule.'));return}if(b.dataset.s){openSport(b.dataset.s);return}if(b.dataset.a==='req')request()}
+function onClick(e){const b=e.target.closest('[data-s],[data-a],[data-unplan]');if(!b)return;if(b.dataset.unplan){setPlan(b.dataset.unplan,[]);list();toast(T('🗑 Uit je schema gewist.','🗑 Removed from your schedule.'));return}if(b.dataset.s){openSport(b.dataset.s);return}if(b.dataset.a==='req')request();if(b.dataset.a==='adm')openAdm()}
 // ---------- trainingsschema ----------
 function planCard(){const el=document.getElementById('snSpPlan');if(!el)return;const P=plan(),D=DAYS(),w=wd(),DM=doneMap()[today()]||{};
  const ids=Object.keys(P).filter(id=>(P[id]||[]).length&&all().some(x=>x[0]===id));
@@ -80,7 +80,7 @@ async function request(){const n=(document.getElementById('snSpN').value||'').tr
  const cnt=ld('sn_sportreq',{});const t=today();if((cnt[t]||0)>=5){M.textContent=T('Je hebt vandaag al 5 sporten aangevraagd. Probeer morgen opnieuw.','You already requested 5 sports today. Try again tomorrow.');return}
  const id='my-'+norm(n).replace(/[^a-z0-9]+/g,'-').slice(0,30)+'-'+Date.now().toString(36);
  const s=[id,'⭐',n,n,guess(d),d.slice(0,120),[['Oefen de basisbeweging van '+n,'Practise the basic move of '+n,3,'1 min'],['Herhaal de moeilijkste beweging van '+n+' rustig','Slowly repeat the hardest move of '+n,3,'45 s']]];
- MY.unshift(s);sv(MK,MY);cnt[t]=(cnt[t]||0)+1;try{localStorage.setItem('sn_sportreq',JSON.stringify(cnt))}catch(e){}
+ MY.unshift(s);sv(MK,MY);cloudReq(s,d);cnt[t]=(cnt[t]||0)+1;try{localStorage.setItem('sn_sportreq',JSON.stringify(cnt))}catch(e){}
  let who='?';try{const u=window.SN_AUTH&&SN_AUTH.user&&SN_AUTH.user();who=u&&u.email||'?'}catch(e){}
  const send=async()=>{if(!window.emailjs)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});emailjs.init({publicKey:'cAGjHaZpuYxclikSa'});
   await emailjs.send('service_ig5pxaf','template_y1hpj3h',{to_email:'seppgielen@gmail.com',code:'NIEUWE SPORT',email:'Sport: '+n+' | Beschrijving: '+d+' | Gevraagd door: '+who,link:location.origin+location.pathname,time:new Date().toLocaleString('nl-BE',{hour12:false})})};
@@ -106,12 +106,35 @@ function tick(){if(!run||run.paused)return;const now=Date.now();run.left-=(now-r
  const t=document.getElementById('snSpT'),b=document.getElementById('snSpBarI');if(t){const l=Math.ceil(run.left);t.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}if(b)b.style.width=Math.round((1-run.left/(run.rest?15:run.per))*100)+'%'}
 function stopRun(){if(run&&run.tm)clearInterval(run.tm);run=null}
 ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===ov&&!run){ov.hidden=true;list()}return}
- if(b.dataset.x){stopRun();ov.hidden=true;list();return}if(b.dataset.go!=null){start(+b.dataset.go);return}
+ if(b.dataset.acc&&AD){const r=AD.req.find(x=>x.id===b.dataset.acc);if(r)admAcc(r);return}if(b.dataset.rej&&AD){admDel('sportReq',b.dataset.rej);return}if(b.dataset.okdel&&AD){admDel('sportsOk',b.dataset.okdel);return}
+ if(b.dataset.x){stopRun();AD=null;ov.hidden=true;list();return}if(b.dataset.go!=null){start(+b.dataset.go);return}
  if(b.dataset.delsp&&cur){if(!delArm){delArm=true;view();setTimeout(()=>{if(delArm){delArm=false;if(!ov.hidden)view()}},4000);return}const id=cur.s[0];MY=MY.filter(x=>x[0]!==id);sv(MK,MY);setPlan(id,[]);delArm=false;cur=null;ov.hidden=true;list();toast(T('🗑 Sport gewist.','🗑 Sport deleted.'));return}
  if(b.dataset.plan&&cur){const id=cur.s[0];if(b.dataset.plan==='add'){setPlan(id,[wd()]);toast(T('📅 In je trainingsschema gezet! Kies je dagen.','📅 Added to your schedule! Pick your days.'))}else{setPlan(id,[]);toast(T('Uit je schema gehaald.','Removed from your schedule.'))}view();planCard();return}
  if(b.dataset.day!=null&&cur){const id=cur.s[0],i=+b.dataset.day;let d=(plan()[id]||[]).slice();d=d.includes(i)?d.filter(x=>x!==i):d.concat(i);setPlan(id,d);view();planCard();return}
  if(b.dataset.p){run.paused=!run.paused;run.last=Date.now();view();return}if(b.dataset.stop){stopRun();view();return}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden&&!run){ov.hidden=true;list()}});
+// ---------- aanvragen in de cloud + beheer ----------
+const ADM='sD76ZGw40FcJHb849FCbBPTDYTL2';
+const fbx=()=>{try{return window.SN_AUTH&&SN_AUTH.ready()&&SN_AUTH.fb()}catch(e){return null}};
+const meU=()=>{const f=fbx();return f&&f.auth.currentUser};const isAdm=()=>{const u=meU();return !!(u&&u.uid===ADM)};
+let okLoaded=false,AD=null;
+async function loadOk(){const f=fbx();if(!f||okLoaded)return;okLoaded=true;try{const r=await f.F.getDocs(f.F.collection(f.db,'sportsOk'));r.forEach(d=>{try{const s=JSON.parse(d.data().s);if(Array.isArray(s)&&!SP.some(x=>x[0]===s[0]))SP.push(s)}catch(e){}});list()}catch(e){okLoaded=false}}
+setInterval(()=>{loadOk();admBtn()},3000);
+async function cloudReq(s,desc){const f=fbx(),u=meU();if(!f||!u)return;try{await f.F.setDoc(f.F.doc(f.db,'sportReq',s[0]),{uid:u.uid,email:u.email||'',name:s[2],desc:desc.slice(0,500),cat:s[4],status:'open',t:f.F.serverTimestamp()})}catch(e){}}
+function admBtn(){const el=document.getElementById('snSpAdm');if(!el)return;const on=isAdm();if(!!el.firstChild===on)return;el.innerHTML=on?`<button type="button" class="btn alt" data-a="adm" style="margin-bottom:10px">🛠 ${T('Gevraagde sporten (beheer)','Requested sports (admin)')}</button>`:''}
+async function openAdm(){const f=fbx();if(!f||!isAdm())return;stopRun();cur=null;ov.hidden=false;ov.innerHTML=`<div class="snSpBox"><p>${T('Laden…','Loading…')}</p></div>`;
+ try{const[a,b]=await Promise.all([f.F.getDocs(f.F.collection(f.db,'sportReq')),f.F.getDocs(f.F.collection(f.db,'sportsOk'))]);
+  AD={req:a.docs.map(d=>Object.assign({id:d.id},d.data())),ok:b.docs.map(d=>{let s=null;try{s=JSON.parse(d.data().s)}catch(e){}return{id:d.id,s}}).filter(x=>Array.isArray(x.s))}}catch(e){AD={err:String(e&&(e.code||e.message)||e)}}admView()}
+function admView(){if(!AD)return;ov.innerHTML=`<div class="snSpBox"><div class="snSpHd"><span style="font-size:30px">🛠</span><b>${T('Gevraagde sporten','Requested sports')}</b><button type="button" class="snSpX" data-x="1" aria-label="${T('Sluiten','Close')}">✕</button></div>
+ ${AD.err?`<p>${T('Laden lukte niet','Loading failed')}: ${esc(AD.err)}</p>`:`<h4 style="margin:12px 0 4px">${T('Nieuwe aanvragen','New requests')} (${AD.req.length})</h4>
+ ${AD.req.length?AD.req.map(r=>`<div class="snSpDr"><div><b>${esc(r.name)}</b><small>${esc(r.desc)}</small><small>${esc(r.email)}</small></div><div style="display:flex;flex-direction:column;gap:6px;flex:0 0 auto"><button type="button" class="snSpBtn" data-acc="${esc(r.id)}">✅ ${T('Accepteer','Accept')}</button><button type="button" class="snSpBtn alt" data-rej="${esc(r.id)}">🗑 ${T('Wis','Delete')}</button></div></div>`).join(''):`<p style="opacity:.7">${T('Geen nieuwe aanvragen.','No new requests.')}</p>`}
+ <h4 style="margin:16px 0 4px">${T('Geaccepteerd, voor iedereen in de app','Accepted, in the app for everyone')} (${AD.ok.length})</h4>
+ ${AD.ok.length?AD.ok.map(o=>`<div class="snSpDr"><div><b>${esc(o.s[1])} ${esc(o.s[2])}</b><small>${esc(o.s[5])}</small></div><button type="button" class="snSpBtn alt" data-okdel="${esc(o.id)}">🗑 ${T('Wis','Delete')}</button></div>`).join(''):`<p style="opacity:.7">${T('Nog niets geaccepteerd.','Nothing accepted yet.')}</p>`}
+ <p style="opacity:.7;font-size:13px;margin-top:10px">${T('Wil je iets laten staan? Dan doe je gewoon niets.','Want to keep something? Just do nothing.')}</p>`}</div>`}
+async function admAcc(r){const f=fbx();if(!f)return;const nm2=String(r.name||'').slice(0,50);
+ const s=[r.id,'⭐',nm2,nm2,GEN[r.cat]?r.cat:'overig',String(r.desc||'').slice(0,120),[['Oefen de basisbeweging van '+nm2,'Practise the basic move of '+nm2,3,'1 min'],['Herhaal de moeilijkste beweging van '+nm2+' rustig','Slowly repeat the hardest move of '+nm2,3,'45 s']]];
+ try{await f.F.setDoc(f.F.doc(f.db,'sportsOk',r.id),{s:JSON.stringify(s),t:f.F.serverTimestamp()});await f.F.deleteDoc(f.F.doc(f.db,'sportReq',r.id));if(!SP.some(x=>x[0]===s[0]))SP.push(s);toast(T('✅ Geaccepteerd: '+nm2,'✅ Accepted: '+nm2))}catch(e){toast(T('Dat lukte niet.','That failed.'))}openAdm()}
+async function admDel(col,id){const f=fbx();if(!f)return;try{await f.F.deleteDoc(f.F.doc(f.db,col,id));if(col==='sportsOk'){const i=SP.findIndex(x=>x[0]===id);if(i>=0)SP.splice(i,1)}toast(T('🗑 Gewist.','🗑 Deleted.'))}catch(e){toast(T('Dat lukte niet.','That failed.'))}openAdm()}
 const boot=setInterval(()=>{if(card())clearInterval(boot)},800);
 new MutationObserver(()=>{paint();if(!ov.hidden)view()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
