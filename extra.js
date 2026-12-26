@@ -99,3 +99,6 @@ btn.addEventListener('click',async()=>{if(!ok()){toast(en()?'Your browser cannot
  if(want){await grab();toast(lock?(en()?'Stay awake is on: your screen stays on.':'Wakkerstand aan: je scherm blijft aan.'):(en()?'Could not turn it on.':'Aanzetten lukte niet.'))}else{await drop();toast(en()?'Stay awake is off.':'Wakkerstand uit.')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')grab()});
 setInterval(()=>{paint();grab()},2000);})();
+
+// Strong Ninja: alle sporten laden (sports.js staat naast deze file)
+(()=>{const b=(document.currentScript&&document.currentScript.src)||location.href;const sc=document.createElement('script');sc.src=new URL('sports.js',b).href+'?v='+Math.floor(Date.now()/36e5);document.body.appendChild(sc)})();
