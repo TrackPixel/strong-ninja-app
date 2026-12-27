@@ -42,6 +42,7 @@ function say(txt){try{const S=window.speechSynthesis;if(!S)return;S.cancel();con
 // ---------- kaart bij Train ----------
 const st=document.createElement('style');st.textContent=`.snSp input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#ccc);font-size:16px;background:transparent;color:inherit;box-sizing:border-box}
 .snSpPos{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}.snSpPos .snSpDays button{min-width:0;padding:6px 10px;font-weight:700}
+.snSpTd{margin:18px 0;padding:14px 16px;border-radius:16px;border:2px solid #16c6dc;background:rgba(22,198,220,.07)}.snSpTdT{font-weight:800;margin-bottom:8px}.snSpTdS+.snSpTdS{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#ddd)}.snSpTdH{display:flex;align-items:center;gap:12px}.snSpTdH small{display:block;opacity:.7}.snSpTdI{font-size:34px;line-height:1}.snSpTd .snSpDr{border-bottom-color:var(--line,#e5e5e5)}.snSpTd .snSpDr small{display:block;opacity:.7}
 .snSpMore{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.snSpMore .btn{min-height:44px}
 .snSpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:10px}.snSpGrid button{display:flex;align-items:center;gap:10px;padding:10px 12px;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none;border-radius:12px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font-weight:700;cursor:pointer;text-align:left;min-height:44px}
 .snSpGrid button span{font-size:22px;flex:0 0 auto;width:1.3em;text-align:center;line-height:1}.snSpGrid button.done{border-color:#22c55e}.snSpNone{margin-top:10px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.snSpNone textarea{width:100%;min-height:80px;padding:10px;border-radius:12px;border:1px solid var(--line,#ccc);font:inherit;font-size:16px;background:transparent;color:inherit;box-sizing:border-box;margin:6px 0}
@@ -191,6 +192,16 @@ ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.t
  if(b.dataset.day!=null&&cur){const id=cur.s[0],i=+b.dataset.day;let d=(plan()[id]||[]).slice();d=d.includes(i)?d.filter(x=>x!==i):d.concat(i);setPlan(id,d);view();planCard();return}
  if(b.dataset.p){run.paused=!run.paused;run.last=Date.now();view();return}if(b.dataset.stop){stopRun();view();return}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden&&!run){ov.hidden=true;list()}});
+// ---------- schema -> training: sporten die vandaag op je schema staan komen in je training (Train en Vandaag) ----------
+function todayBox(){const P=plan(),w=wd(),DM=doneMap()[today()]||{};const ids=Object.keys(P).filter(id=>(P[id]||[]).includes(w)&&all().some(x=>x[0]===id));
+ for(const[host,id,big]of[['exList','snSpTd1',true],['quests','snSpTd2',false]]){const h=document.getElementById(host);if(!h)continue;let el=document.getElementById(id);if(!ids.length){if(el)el.remove();continue}
+  if(!el){el=document.createElement('div');el.id=id;el.className='snSpTd';h.after(el)}
+  const html=`<div class="snSpTdT">📅 ${T('Vandaag op je schema','On your schedule today')}</div>`+ids.map(sid=>{const sp=all().find(x=>x[0]===sid),dr=drills(sp),n=(DM[sid]||[]).length;
+   return `<div class="snSpTdS"><div class="snSpTdH"><span class="snSpTdI">${ic(sp)}</span><div style="flex:1"><b>${esc(nm(sp))}</b><small>${Math.min(n,dr.length)}/${dr.length} ✓${n>=dr.length?' · '+T('klaar voor vandaag!','done for today!'):''}</small></div><button type="button" class="btn alt" data-tdo="${esc(sid)}">${T('Openen','Open')}</button></div>`
+    +(big?dr.map((d,i)=>`<div class="snSpDr"><div><b>${esc(dn(d))}</b><small>${d[2]} × ${esc(rp(d))}</small></div>${(DM[sid]||[]).includes(i)?'<span class="snSpOk">✓</span>':`<button type="button" class="snSpBtn" data-tds="${esc(sid)}" data-tdi="${i}">▶ Start</button>`}</div>`).join(''):'')+'</div>'}).join('');
+  if(el.__h!==html){el.__h=html;el.innerHTML=html}}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tdo],[data-tds]');if(!b)return;const id=b.dataset.tdo||b.dataset.tds;openSport(id);if(b.dataset.tdi!=null&&cur)start(+b.dataset.tdi)});
+setInterval(()=>{try{todayBox()}catch(e){}},1500);
 // ---------- aanvragen in de cloud + beheer ----------
 const ADM='sD76ZGw40FcJHb849FCbBPTDYTL2';
 const fbx=()=>{try{return window.SN_AUTH&&SN_AUTH.ready()&&SN_AUTH.fb()}catch(e){return null}};
