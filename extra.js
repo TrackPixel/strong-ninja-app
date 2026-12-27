@@ -171,3 +171,6 @@ setInterval(()=>{paint();grab()},2000);})();
 
 // snelkoppelingen van het app-icoon: ?tab=train opent Train, #snSp springt naar Alle sporten
 (()=>{const q=new URLSearchParams(location.search);const tb=q.get('tab');if(!tb)return;const go=(n=0)=>{const b=document.getElementById(tb==='train'?'tTrain':tb==='prog'?'tProg':'tToday');if(!b){if(n<20)setTimeout(()=>go(n+1),300);return}b.click();if(location.hash==='#snSp'){const s=()=>{const c=document.getElementById('snSp');if(c)c.scrollIntoView({block:'start'});else if(n<20)setTimeout(s,300)};setTimeout(s,400)}};setTimeout(go,600)})();
+
+// Play Store-versie (Android-app): digitale aankopen mogen daar alleen via Google Play. Daarom is de winkel verborgen in die versie; op de website blijft ze gewoon werken
+(()=>{let twa=/^android-app:/.test(document.referrer||'')||/[?&]src=twa/.test(location.search);try{if(twa)sessionStorage.setItem('sn_twa','1');twa=twa||sessionStorage.getItem('sn_twa')==='1'}catch(e){}if(!twa)return;document.documentElement.classList.add('snTwa');const st=document.createElement('style');st.textContent='.snShopBtn,.snShop{display:none!important}';document.head.appendChild(st)})();
