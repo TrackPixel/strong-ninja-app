@@ -97,15 +97,20 @@ setInterval(deco,1000);
 // Strong Ninja: wakkerstand (scherm blijft aan tijdens het trainen)
 (()=>{const en=()=>document.documentElement.lang==='en';const K='strongninja_wake';let lock=null,want=false;try{want=localStorage.getItem(K)==='1'}catch(e){}
 const ok=()=>'wakeLock' in navigator;
-async function grab(){if(!want||!ok()||document.visibilityState!=='visible'||lock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;paint()})}catch(e){lock=null}paint()}
-async function drop(){try{if(lock)await lock.release()}catch(e){}lock=null;paint()}
+// reserve: een onzichtbaar mini-filmpje laten spelen houdt ook toestellen zonder Wake Lock wakker
+let vid=null;const vidOn=()=>!!(vid&&!vid.paused);
+function startVid(){try{if(vidOn())return;if(!vid){const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');setInterval(()=>{x.fillStyle=(Date.now()>>9)&1?'#000':'#010101';x.fillRect(0,0,2,2)},500);vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.setAttribute('muted','');vid.setAttribute('aria-hidden','true');vid.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none;z-index:-1';if(c.captureStream)vid.srcObject=c.captureStream(2);document.body.appendChild(vid)}const p=vid.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function stopVid(){try{if(vid)vid.pause()}catch(e){}}
+async function grab(){if(!want||document.visibilityState!=='visible')return;if(!ok()){startVid();paint();return}if(lock)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;paint();if(want&&document.visibilityState==='visible')setTimeout(grab,300)})}catch(e){lock=null;startVid()}paint()}
+async function drop(){try{if(lock)await lock.release()}catch(e){}lock=null;stopVid();paint()}
 const btn=document.createElement('button');btn.type='button';btn.className='socBtn snWakeBtn notranslate';
-function paint(){const on=want&&!!lock;btn.innerHTML=`${on?'☀️':'🌙'} <span>${en()?(on?'Awake on':'Stay awake'):(on?'Wakker aan':'Wakkerstand')}</span>`;btn.title=en()?'Keeps your screen on while you train':'Houdt je scherm aan tijdens het trainen';btn.setAttribute('aria-pressed',String(on));btn.style.cssText=on?'background:#fbbf24;color:#1f1300':'';const lg=document.getElementById('lang');if(lg&&!btn.isConnected)lg.parentNode.insertBefore(btn,lg)}
+function paint(){const on=want&&(!!lock||vidOn());btn.innerHTML=`${on?'☀️':'🌙'} <span>${en()?(on?'Awake on':'Stay awake'):(on?'Wakker aan':'Wakkerstand')}</span>`;btn.title=en()?'Keeps your screen on while you train':'Houdt je scherm aan tijdens het trainen';btn.setAttribute('aria-pressed',String(on));btn.style.cssText=on?'background:#fbbf24;color:#1f1300':'';const lg=document.getElementById('lang');if(lg&&!btn.isConnected)lg.parentNode.insertBefore(btn,lg)}
 function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
-btn.addEventListener('click',async()=>{if(!ok()){toast(en()?'Your browser cannot keep the screen on. Try Chrome.':'Je browser kan het scherm niet aan houden. Probeer Chrome.');return}
- want=!(want&&lock);try{localStorage.setItem(K,want?'1':'0');localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}
- if(want){await grab();toast(lock?(en()?'Stay awake is on: your screen stays on.':'Wakkerstand aan: je scherm blijft aan.'):(en()?'Could not turn it on.':'Aanzetten lukte niet.'))}else{await drop();toast(en()?'Stay awake is off.':'Wakkerstand uit.')}});
+btn.addEventListener('click',async()=>{
+ want=!(want&&(lock||vidOn()));try{localStorage.setItem(K,want?'1':'0');localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}
+ if(want){await grab();toast(lock||vidOn()?(en()?'Stay awake is on: your screen stays on.':'Wakkerstand aan: je scherm blijft aan.'):(en()?'Could not turn it on.':'Aanzetten lukte niet.'))}else{await drop();toast(en()?'Stay awake is off.':'Wakkerstand uit.')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')grab()});
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(want&&!lock&&!vidOn())grab()},{passive:true}));
 setInterval(()=>{paint();grab()},2000);})();
 
 // Strong Ninja: alle sporten laden (sports.js staat naast deze file)
