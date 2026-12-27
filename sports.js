@@ -43,6 +43,7 @@ function say(txt){try{const S=window.speechSynthesis;if(!S)return;S.cancel();con
 const st=document.createElement('style');st.textContent=`.snSp input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#ccc);font-size:16px;background:transparent;color:inherit;box-sizing:border-box}
 .snSpPos{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06)}.snSpPos .snSpDays button{min-width:0;padding:6px 10px;font-weight:700}
 .snSpTd{margin:18px 0;padding:14px 16px;border-radius:16px;border:2px solid #16c6dc;background:rgba(22,198,220,.07)}.snSpTdT{font-weight:800;margin-bottom:8px}.snSpTdS+.snSpTdS{margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#ddd)}.snSpTdH{display:flex;align-items:center;gap:12px}.snSpTdH small{display:block;opacity:.7}.snSpTdI{font-size:34px;line-height:1}.snSpTd .snSpDr{border-bottom-color:var(--line,#e5e5e5)}.snSpTd .snSpDr small{display:block;opacity:.7}
+.snSpAll{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.snSpAll .btn{min-height:48px}
 .snSpMore{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.snSpMore .btn{min-height:44px}
 .snSpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:10px}.snSpGrid button{display:flex;align-items:center;gap:10px;padding:10px 12px;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none;border-radius:12px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font-weight:700;cursor:pointer;text-align:left;min-height:44px}
 .snSpGrid button span{font-size:22px;flex:0 0 auto;width:1.3em;text-align:center;line-height:1}.snSpGrid button.done{border-color:#22c55e}.snSpNone{margin-top:10px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.snSpNone textarea{width:100%;min-height:80px;padding:10px;border-radius:12px;border:1px solid var(--line,#ccc);font:inherit;font-size:16px;background:transparent;color:inherit;box-sizing:border-box;margin:6px 0}
@@ -202,6 +203,33 @@ function todayBox(){const P=plan(),w=wd(),DM=doneMap()[today()]||{};const ids=Ob
   if(el.__h!==html){el.__h=html;el.innerHTML=html}}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tdo],[data-tds]');if(!b)return;const id=b.dataset.tdo||b.dataset.tds;openSport(id);if(b.dataset.tdi!=null&&cur)start(+b.dataset.tdi)});
 setInterval(()=>{try{todayBox()}catch(e){}},1500);
+// ---------- start alle training: je programma + je sporten van vandaag, gemixt, met of zonder camera ----------
+let AR=null;
+function allItems(){const it=[];const ex=document.getElementById('exList');
+ if(ex)[...ex.querySelectorAll('.ex')].forEach(row=>{const sb=[...row.querySelectorAll('.set')];if(!sb.length)return;const nmT=(row.querySelector('.nm')||{}).textContent||'';const rpT=((row.querySelector('.rp')||{}).textContent||'').split('×').pop().trim();it.push({k:'p',row,sb,name:nmT,rp:rpT,sets:sb.length,icon:'💪'})});
+ const P=plan(),w=wd();Object.keys(P).filter(id=>(P[id]||[]).includes(w)).forEach(id=>{const sp=all().find(x=>x[0]===id);if(!sp)return;drills(sp).forEach((d,i)=>{if(!isDone(id,i))it.push({k:'s',sp,i,d,name:dn(d),rp:rp(d),sets:secs(d).sets,icon:ic(sp),tot:4})})});return it}
+function allQueue(){const it=allItems(),q=[];const mx=Math.max(0,...it.map(x=>x.sets));for(let k=1;k<=mx;k++)for(const x of it){if(x.sets<k)continue;if(x.k==='p'&&x.sb[k-1].classList.contains('on'))continue;q.push({x,set:k})}return q}
+function allBtns(){const ex=document.getElementById('exList');if(!ex)return;let el=document.getElementById('snSpAll');const n=allItems().length;if(!n){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='snSpAll';el.className='snSpAll';ex.before(el)}const html=`<button type="button" class="btn" data-allrun="0">▶ ${T('Start alle training (gemixt)','Start all training (mixed)')}</button><button type="button" class="btn alt" data-allrun="1">📷 ${T('Alles met camera','All with camera')}</button><span class="mut" style="font-size:13px">${T('Je programma en je sporten van vandaag door elkaar: ronde 1 van alles, dan ronde 2.','Your programme and today\'s sports mixed: round 1 of everything, then round 2.')}</span>`;if(el.__h!==html){el.__h=html;el.innerHTML=html}}
+function camOpen(){const c=document.getElementById('ccClose');return !!(c&&c.offsetParent)}
+function arStep(){if(!AR)return;const st=AR.q[AR.k];if(!st){arEnd();return}const x=st.x;
+ if(AR.cam&&x.k==='p'&&x.row.querySelector('.ccb')){ov.hidden=true;AR.waitCam=true;AR.camSeen=false;x.row.querySelector('.ccb').click();say(x.name);return}
+ AR.waitCam=false;ov.hidden=false;AR.rest=false;AR.per=AR.left=secs([x.name,x.name,x.sets,x.rp]).per;AR.last=Date.now();say(x.name);arView()}
+function arDone(){const st=AR.q[AR.k],x=st.x;if(x.k==='p'){const b=x.sb[st.set-1];if(b&&!b.classList.contains('on'))b.click()}else if(st.set>=x.sets)markDone(x.sp,x.i,x.tot);
+ AR.k++;if(AR.k>=AR.q.length){arEnd();return}AR.rest=true;AR.left=15;AR.last=Date.now();ov.hidden=false;say(T('Rust. Straks: ','Rest. Next: ')+AR.q[AR.k].x.name);arView()}
+function arEnd(){if(!AR)return;clearInterval(AR.tm);AR=null;ov.hidden=true;toast(T('💪 Alle training gedaan, top!','💪 All training done, great!'));say(T('Alles gedaan, top!','All done, great!'))}
+function arView(){if(!AR)return;const st=AR.q[AR.k],x=st.x,nx=AR.q[AR.k+1];const l=Math.max(0,Math.ceil(AR.left));const tot=AR.rest?15:AR.per;const cx=AR.rest?st.x:x;
+ ov.innerHTML=`<div class="snSpBox"><div class="snSpHd"><span style="font-size:30px">🔀</span><b>${T('Alle training','All training')}</b><button type="button" class="snSpX" data-arstop="1" aria-label="Stop">✕</button></div>
+ <div class="snSpPl"><span class="snSpEm">${AR.rest?'😮‍💨':cx.icon}</span><div style="font-weight:800;font-size:18px;margin-top:6px">${AR.rest?T('Even rusten','Quick rest'):esc(x.name)}</div><div style="opacity:.8">${AR.rest?T('Straks: ','Next: ')+esc(x.name):T('Ronde','Round')+' '+st.set+'/'+x.sets+' · '+esc(x.rp)}</div>
+ <div class="snSpT" id="arT">${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}</div><div class="snSpBar"><i id="arB" style="width:${Math.round((1-AR.left/tot)*100)}%"></i></div><div style="opacity:.6;font-size:13px;margin:-4px 0 10px">${T('Stap','Step')} ${AR.k+1}/${AR.q.length}${!AR.rest&&nx?' · '+T('daarna: ','then: ')+esc(nx.x.name):''}</div>
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="snSpBtn" data-arp="1">${AR.paused?T('▶ Verder','▶ Resume'):T('⏸ Pauze','⏸ Pause')}</button>${AR.rest?`<button type="button" class="snSpBtn alt" data-arskip="1">${T('Rust overslaan','Skip rest')}</button>`:''}<button type="button" class="snSpBtn alt" data-arstop="1">Stop</button></div></div></div>`}
+function arTick(){if(!AR||AR.paused)return;if(AR.waitCam){const o=camOpen();if(o)AR.camSeen=true;else if(AR.camSeen||Date.now()-AR.camAt>4000){AR.waitCam=false;arDone()}return}
+ const now=Date.now();AR.left-=(now-AR.last)/1000;AR.last=now;if(AR.left<=0){if(AR.rest)arStep();else arDone();return}
+ const t=document.getElementById('arT'),b=document.getElementById('arB');if(t){const l=Math.ceil(AR.left);t.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}if(b)b.style.width=Math.round((1-AR.left/(AR.rest?15:AR.per))*100)+'%'}
+function allStart(cam){const q=allQueue();if(!q.length){toast(T('Alles is al gedaan voor vandaag 💪','Everything is already done today 💪'));return}stopRun();cur=null;AR={q,k:0,cam:!!cam,paused:false,camAt:0};AR.tm=setInterval(()=>{if(AR&&AR.waitCam&&!AR.camAt)AR.camAt=Date.now();arTick()},250);arStep()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-allrun],[data-arp],[data-arstop],[data-arskip]');if(!b)return;
+ if(b.dataset.allrun!=null){allStart(b.dataset.allrun==='1');return}if(!AR)return;if(b.dataset.arp){AR.paused=!AR.paused;AR.last=Date.now();arView();return}if(b.dataset.arskip){AR.left=0;arTick();return}if(b.dataset.arstop){clearInterval(AR.tm);AR=null;ov.hidden=true;try{speechSynthesis.cancel()}catch(er){}}});
+setInterval(()=>{try{allBtns()}catch(e){}},1500);
 // ---------- aanvragen in de cloud + beheer ----------
 const ADM='sD76ZGw40FcJHb849FCbBPTDYTL2';
 const fbx=()=>{try{return window.SN_AUTH&&SN_AUTH.ready()&&SN_AUTH.fb()}catch(e){return null}};
