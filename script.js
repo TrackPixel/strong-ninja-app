@@ -602,7 +602,9 @@ async function scan(all){const t=L();st.err='';if(!navigator.bluetooth){st.err=i
  all=true;// altijd alle toestellen tonen: veel roeimachines melden FTMS niet in hun naam of reclame
  let opts;if(all)opts={acceptAllDevices:true,optionalServices:OPT};
  else{const f=(SVC[st.type]||[0x1826]).map(s=>({services:[s]}));pre.forEach(p=>f.push({namePrefix:p}));opts={filters:f,optionalServices:OPT}}
- let dev;try{dev=await navigator.bluetooth.requestDevice(opts)}catch(e){st.err=e&&e.name==='SecurityError'?t.noBt:(e&&e.name==='NotFoundError'?HINT(e):HINT(e));view();return}
+ let dev;const t0=Date.now();try{dev=await navigator.bluetooth.requestDevice(opts)}catch(e){const fast=Date.now()-t0<600&&e&&e.name==='NotFoundError';const en=document.documentElement.lang==='en';
+  // Chrome sloot de lijst meteen (nog voor je iets kon kiezen): dat ligt aan een instelling van Chrome of Windows
+  st.err=fast?(en?'Chrome closed the device list immediately. Check: 1) Bluetooth is ON on this computer (Windows: Settings > Bluetooth & devices). 2) Chrome may use Bluetooth: open chrome://settings/content/bluetoothDevices and choose "Sites can ask to connect to Bluetooth devices". 3) Close other Chrome tabs or helpers that control the browser (a bar "... is debugging this browser": click Cancel). Then press Search device again.':'Chrome sloot de toestellenlijst meteen. Check: 1) Bluetooth staat AAN op deze computer (Windows: Instellingen > Bluetooth en apparaten). 2) Chrome mag Bluetooth gebruiken: open chrome://settings/content/bluetoothDevices en kies "Sites kunnen vragen om verbinding te maken met Bluetooth-apparaten". 3) Staat er bovenaan een balk "... is begonnen met foutopsporing"? Klik op Annuleren. Druk daarna opnieuw op Zoek toestel.'):(e&&e.name==='SecurityError'?t.noBt:HINT(e));view();return}
  st.busy=true;view();
  const g={id:dev.id||String(Date.now()),name:dev.name||'Bluetooth',type:st.type,brand:st.brand||'',model:st.model||'',cad:st.cad};
  try{st.dev=dev;st.live=await connectDev(dev,g);st.pending=g;st.busy=false;st.step=4;view()}
