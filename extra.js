@@ -61,7 +61,7 @@ function loadGT(to){const base=en()?'en':'nl';document.cookie='googtrans=/'+base
  const s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=snGteInit';document.head.appendChild(s)}
 function pick(code){const was=cur();try{localStorage.setItem(LK,code);localStorage.setItem('sn_local_t',String(Date.now()))}catch(e){}
  if(code==='nl'||code==='en'){if((code==='en')!==en()){const b=document.getElementById('lang');if(b){window.__snLangPass=true;b.click()}}if(was&&was!=='nl'&&was!=='en'){kill();setTimeout(()=>location.reload(),150)}close();return}
- kill();if(en()){const b=document.getElementById('lang');if(b){window.__snLangPass=true;b.click()}}document.cookie='googtrans=/nl/'+code+';path=/';setTimeout(()=>location.reload(),400)}
+ kill();setTimeout(()=>location.reload(),300)}
 // knop + lijst
 const btn=document.createElement('button');btn.type='button';btn.className='socBtn snLangBtn notranslate';btn.title='Language';
 const box=document.createElement('div');box.className='snLangBox notranslate';box.hidden=true;document.body.appendChild(box);
@@ -76,11 +76,27 @@ const lblLang=()=>{const b=document.getElementById('lang');if(!b)return;const c=
 const st=document.createElement('style');st.textContent=`.snLangBox{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}.snLangBox[hidden]{display:none}.snLangIn{max-width:460px;width:100%;max-height:85vh;overflow:auto;background:#0b2a33;color:#fff;border-radius:18px;padding:18px;font-family:Inter,system-ui,sans-serif}.snLangQ{width:100%;box-sizing:border-box;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font-size:16px}.snLangGrid{display:flex;flex-direction:column;gap:6px;margin:12px 0}.snLangGrid button[hidden]{display:none}.snLangNo{opacity:.7;margin:6px 0}.snLangGrid button{text-align:left;min-height:44px;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer}.snLangGrid button.on{border-color:#16c6dc}.snLangP{font-size:12px;opacity:.7;margin:0 0 10px}.snLangX{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;cursor:pointer}.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame,.goog-tooltip{display:none!important}body{top:0!important}.snPlat{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(22,198,220,.18);color:#7fe3f0;font-size:11px;font-weight:700;vertical-align:middle}`;document.head.appendChild(st);
 setInterval(paint,1500);
 // gekozen taal toepassen bij het laden; naam van de app niet vertalen
-// andere talen vertalen altijd vanuit het Nederlands (het origineel): dat geeft betere vertalingen (bv. 'Trainen' i.p.v. 'Train' = trein)
-{const c=cur();if(c&&c!=='nl'&&c!=='en'){if(en()){const b=document.getElementById('lang');if(b){window.__snLangPass=true;b.click()}}loadGT(c)}}
-// Google Translate vertaalt geen tekst in zoekvakjes: we vertalen ze via een onzichtbare kopie
-{const c=cur();if(c&&c!=='nl'&&c!=='en'){const hold=document.createElement('div');hold.setAttribute('aria-hidden','true');hold.style.cssText='position:absolute;left:-9999px;top:0;width:300px;overflow:hidden';document.body.appendChild(hold);
- const sync=()=>{document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(i=>{if(i.closest('.notranslate'))return;let o=i.dataset.snPh;if(o==null||(i.placeholder!==i.dataset.snPhT&&i.placeholder!==o)){o=i.placeholder;i.dataset.snPh=o;i.__snSp=null}if(!o||!o.trim())return;let sp=i.__snSp;if(!sp){sp=document.createElement('span');sp.textContent=o;hold.appendChild(sp);i.__snSp=sp}const t=sp.textContent.trim();if(t&&t!==i.placeholder){i.placeholder=t;i.dataset.snPhT=t}})};setInterval(sync,1500)}}
+// eigen vertaler: vertaalt ALLE tekst (knoppen, zoekvakjes, pop-ups en alles wat later verschijnt) en onthoudt de vertalingen op het toestel
+function snTranslate(to){kill();
+ const CK='sn_tr_'+to;let C={};try{C=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){C={}}
+ const PRE={'Train':'Trainen','Progressie':'Vooruitgang'};
+ const ok=s=>/[A-Za-zÀ-ž]{2,}/.test(s)&&!/^Strong Ninja$/.test(s)&&!/^https?:/.test(s)&&s.length<600;
+ const Q=new Set(),busy=new Set();let tm=0,svT=0;
+ const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}},1000)};
+ const skip=el=>!el||!!el.closest('script,style,noscript,textarea,code,.notranslate,[translate="no"]');
+ function need(s){if(C[s]==null&&!busy.has(s)){Q.add(s);clearTimeout(tm);tm=setTimeout(flush,200)}}
+ function txt(n){const v=n.nodeValue;if(!v||(n.__t!==undefined&&v===n.__t))return;const s=v.trim();if(!s||!ok(s))return;const tr=C[s];if(tr!=null){const out=v.replace(s,tr);n.__t=out;if(out!==v)n.nodeValue=out}else need(s)}
+ function att(el,a){const v=el.getAttribute(a);if(!v)return;const k='__ta_'+a;if(el[k]===v)return;const s=v.trim();if(!ok(s))return;const tr=C[s];if(tr!=null){el[k]=tr;el.setAttribute(a,tr)}else need(s)}
+ const AT=['placeholder','title','aria-label'];
+ function walk(root){if(!root)return;if(root.nodeType===3){if(!skip(root.parentElement))txt(root);return}if(root.nodeType!==1||skip(root))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&skip(x)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n=root;
+  do{if(n.nodeType===3)txt(n);else for(const a of AT)if(n.hasAttribute(a))att(n,a)}while((n=w.nextNode()))}
+ async function one(s){busy.add(s);try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(PRE[s]||s));const j=await r.json();const out=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('');if(out)C[s]=out}catch(e){}busy.delete(s)}
+ async function flush(){const L=[...Q];Q.clear();for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(one));save();walk(document.body);if(document.title&&ok(document.title)&&C[document.title])document.title=C[document.title]}
+ walk(document.body);
+ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(!skip(m.target.parentElement))txt(m.target)}else if(m.type==='attributes'){if(!skip(m.target))att(m.target,m.attributeName)}else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
+ document.documentElement.setAttribute('data-sn-tr',to)}
+{const c=cur();if(c&&c!=='nl'&&c!=='en')snTranslate(c)}
 {const c=cur();if(c&&c!=='nl'&&c!=='en'){let pend=false;const scan=()=>{pend=false;document.querySelectorAll('h1,h2,b,span,div,a,title').forEach(el=>{if(!el.classList.contains('notranslate')&&el.childElementCount===0&&/^\s*Strong Ninja\s*$/.test(el.textContent))el.classList.add('notranslate')})};new MutationObserver(()=>{if(!pend){pend=true;setTimeout(scan,700)}}).observe(document.body,{childList:true,subtree:true});scan()}}
 // ---- platform: playstore / oud / nieuw ----
 const OLD='https://galloping-friendly-cabinet-609.vscodeedu.app';
