@@ -80,7 +80,7 @@ setInterval(paint,1500);
 function snTranslate(to){kill();
  const CK='sn_tr_'+to;let C={};try{C=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){C={}}
  const PRE={'Train':'Trainen','Progressie':'Vooruitgang'};
- const ok=s=>/[A-Za-zÀ-ž]{2,}/.test(s)&&!/^Strong Ninja$/.test(s)&&!/^https?:/.test(s)&&s.length<600;
+ const ok=s=>/[A-Za-zÀ-ž]{2,}/.test(s)&&!/^Strong Ninja$/.test(s)&&!/^[\d∞.,\s+]*XP$/.test(s)&&!/^https?:/.test(s)&&s.length<600;
  const Q=new Set(),busy=new Set();let tm=0,svT=0;
  const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}},1000)};
  const skip=el=>!el||!!el.closest('script,style,noscript,textarea,code,.notranslate,[translate="no"]');
