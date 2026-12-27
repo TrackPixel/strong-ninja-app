@@ -174,3 +174,48 @@ setInterval(()=>{paint();grab()},2000);})();
 
 // Play Store-versie (Android-app): digitale aankopen mogen daar alleen via Google Play. Daarom is de winkel verborgen in die versie; op de website blijft ze gewoon werken
 (()=>{let twa=/^android-app:/.test(document.referrer||'')||/[?&]src=twa/.test(location.search);try{if(twa)sessionStorage.setItem('sn_twa','1');twa=twa||sessionStorage.getItem('sn_twa')==='1'}catch(e){}if(!twa)return;document.documentElement.classList.add('snTwa');const st=document.createElement('style');st.textContent='.snShopBtn,.snShop{display:none!important}';document.head.appendChild(st)})();
+
+// Ninja Coach met echte AI (Gemini via Firebase AI Logic): slimmer, onthoudt je vorige gesprekken (ook op je andere toestellen) en praat in elke taal van de app
+(()=>{const HK='strongninja_coachchat';const MAX=40;
+ const lang=()=>{try{const c=localStorage.getItem('strongninja_lang2');if(c)return c}catch(e){}return document.documentElement.lang||'nl'};
+ const lname=c=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(c)}catch(e){return c}};
+ const ld=()=>{try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.t==='string'):[]}catch(e){return[]}};
+ const sv=a=>{try{localStorage.setItem(HK,JSON.stringify(a.slice(-MAX)))}catch(e){}};
+ const L=()=>lang().startsWith('nl')?'nl':lang().startsWith('en')?'en':'x';
+ const TT={nl:{think:'Even nadenken…',clear:'🗑 Gesprek wissen',cleared:'Gesprek gewist.',ai:'AI-coach',err:'De AI-coach lukt even niet. Ik antwoord als basiscoach.'},en:{think:'Thinking…',clear:'🗑 Clear chat',cleared:'Chat cleared.',ai:'AI coach',err:'The AI coach is not available right now. I will answer as basic coach.'}};
+ const tt=k=>(TT[L()]||TT.en)[k];
+ const ctx=()=>{const g=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};const out=[];
+  const pl=g('strongninja_sportplan');if(pl&&typeof pl==='object')out.push('Sports in schedule: '+Object.keys(pl).join(', '));
+  const ps=g('strongninja_sportpos');if(ps&&typeof ps==='object')out.push('Positions: '+Object.entries(ps).map(([k,v])=>k+'='+[].concat(v).join('/')).join('; '));
+  try{const S=g('strongninja');if(S&&S.days){out.push('Active days logged: '+Object.keys(S.days).length)}}catch(e){}
+  return out.join('. ')||'no extra info'};
+ const SYS=()=>'You are Ninja Coach in the training app Strong Ninja for teenagers (about 12 to 18). Be friendly, motivating and short (max 5 sentences). Always answer in '+lname(lang())+' (language code '+lang()+'), unless the user clearly writes in another language: then answer in that language. Remember and refer to earlier messages in this chat when useful. Give safe bodyweight training tips and point to the app (Today, Train, Progress, All sports, training schedule, positions, camera coach, virtual ride). Never give calorie targets, diets, weight-loss tips, fasting or supplements; do encourage varied and enough food, water and 8-10 hours of sleep. No medical advice: for pain, dizziness, injuries or worries, tell them to talk to a parent, coach or doctor. Never speak negatively about anyone\'s body or looks. Do not ask for or store personal data like address, school or phone number. If asked about something unsafe or not for teens, kindly refuse. Context about this user: '+ctx();
+ let model=null,state='',loading=null;
+ async function getModel(){if(model)return model;if(state==='down')return null;if(loading)return loading;loading=(async()=>{try{const V='https://www.gstatic.com/firebasejs/12.0.0/';const fa=await import(V+'firebase-app.js');const ai=await import(V+'firebase-ai.js');
+   const CFG={apiKey:'AIzaSyBGBJzwefThGpgKVo867iM_RhysXBV5qZ0',authDomain:'strong-ninja.firebaseapp.com',projectId:'strong-ninja',storageBucket:'strong-ninja.firebasestorage.app',messagingSenderId:'513382608879',appId:'1:513382608879:web:9b4e6576e2f825b239901a'};
+   let app;try{app=fa.getApp('snai')}catch(e){app=fa.initializeApp(CFG,'snai')}const a=ai.getAI(app,{backend:new ai.GoogleAIBackend()});
+   for(const m of['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.0-flash']){try{const md=ai.getGenerativeModel(a,{model:m,systemInstruction:SYS()});const r=await md.generateContent('Reply with only: ok');if(r&&r.response){model={ai,a,name:m};state='ok';return model}}catch(e){if(/40[13]|PERMISSION|API has not been used|not enabled|billing/i.test(String(e&&e.message)))break}}
+   state='down';return null}catch(e){console.warn('ai',e);state='down';return null}finally{loading=null}})();return loading}
+ const msgs=()=>document.getElementById('cbMsgs');
+ const bubble=(who,txt)=>{const m=msgs();if(!m)return null;const d=document.createElement('div');d.className='cbM '+who;d.textContent=txt;m.appendChild(d);m.scrollTop=1e9;return d};
+ let shown=false;
+ function showOld(){if(shown)return;const m=msgs();if(!m)return;shown=true;const h=ld();if(!h.length)return;const sep=document.createElement('div');sep.className='cbNote';sep.style.cssText='text-align:center;opacity:.6;margin:4px 0';sep.textContent=L()==='nl'?'— vorige gesprekken —':'— earlier chats —';m.insertBefore(sep,m.firstChild);
+  h.slice(-12).reverse().forEach(x=>{const d=document.createElement('div');d.className='cbM '+(x.r==='u'?'me':'bot');d.dataset.snSeen=1;d.textContent=x.t;m.insertBefore(d,sep.nextSibling)});m.scrollTop=1e9;
+  const nt=document.getElementById('cbNote');if(nt&&!document.getElementById('cbClear')){const b=document.createElement('button');b.type='button';b.id='cbClear';b.textContent=tt('clear');b.style.cssText='display:block;margin:6px auto 0;background:none;border:0;color:inherit;opacity:.7;text-decoration:underline;cursor:pointer;font:inherit';b.onclick=()=>{sv([]);m.innerHTML='';bubble('bot',tt('cleared'))};nt.after(b)}}
+ let busy=false;
+ async function aiAsk(q){const md=model;if(!md)return false;busy=true;const h=ld();h.push({r:'u',t:q,ts:Date.now()});sv(h);
+  const chips=document.getElementById('cbChips');if(chips)chips.hidden=true;bubble('me',q);const d=bubble('bot',tt('think'));
+  try{let hist=h.slice(-21,-1).map(x=>({role:x.r==='u'?'user':'model',parts:[{text:x.t}]}));while(hist.length&&hist[0].role!=='user')hist.shift();
+   const gm=md.ai.getGenerativeModel(md.a,{model:md.name,systemInstruction:SYS()});const chat=gm.startChat({history:hist});const r=await chat.sendMessageStream(q);let out='';
+   for await(const c of r.stream){const t=c.text();out+=t;d.textContent=out;msgs().scrollTop=1e9}if(!out)out=(await r.response).text();d.textContent=out;
+   const h2=ld();h2.push({r:'m',t:out,ts:Date.now()});sv(h2);busy=false;return true}
+  catch(e){console.warn('ai',e);d.remove();const h3=ld();if(h3.length&&h3[h3.length-1].t===q)h3.pop();sv(h3);state='down';model=null;busy=false;return 'fail'}}
+ // vragen opvangen voor de gewone basiscoach ze krijgt; lukt de AI niet, dan antwoordt de basiscoach zoals vroeger
+ function route(q,e){if(window.__snAiPass){window.__snAiPass=false;return}if(!model||state!=='ok')return;e.preventDefault();e.stopImmediatePropagation();if(busy)return;
+  aiAsk(q).then(r=>{if(r==='fail'){bubble('bot',tt('err'));const i=document.getElementById('cbIn'),f=document.getElementById('cbForm');if(i&&f){i.value=q;window.__snAiPass=true;f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}))}}})}
+ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cbForm')return;const i=document.getElementById('cbIn');const q=(i&&i.value||'').trim();if(!q)return;if(model&&state==='ok'&&!window.__snAiPass)i.value='';route(q,e)},true);
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#cbChips button');if(b){route(b.textContent.trim(),e);return}
+  if(e.target.closest&&e.target.closest('.cbFab')){setTimeout(showOld,50);getModel().then(m=>{if(m){const h=document.getElementById('cbH');if(h&&!h.querySelector('.snAiTag')){const s=document.createElement('span');s.className='snAiTag';s.textContent=' · '+tt('ai');s.style.cssText='font-size:12px;opacity:.8';h.appendChild(s)}}})}},true);
+ // ook de antwoorden van de basiscoach mee onthouden
+ new MutationObserver(ms=>{if(model&&state==='ok')return;for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList&&n.classList.contains('cbM')&&!n.dataset.snSeen){n.dataset.snSeen=1;const t=n.textContent.trim();if(!t||!shown)return;const h=ld();const last=h[h.length-1];if(last&&last.t===t)return;h.push({r:n.classList.contains('me')?'u':'m',t,ts:Date.now()});sv(h)}})}).observe(document.body,{childList:true,subtree:true});
+})();
