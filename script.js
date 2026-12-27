@@ -936,8 +936,10 @@ function miniSvg(c){const p=c.p,W=60,H=60,cx=30;const top=14-p.h*30,fr=20+p.fr*1
 async function startCam(){const t=L();st.err='';st.msg=t.scan;view();
  try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false})}catch(e){st.err=t.loadErr;st.msg='';view();return}
  view();
- try{if(!st.fl){const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const mp=await import(V);const fs=await mp.FilesetResolver.forVisionTasks(V+'/wasm');
-  st.fl=await mp.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:1})}}
+ try{if(!st.fl){const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const mp=await import(V+'/vision_bundle.mjs');const fs=await mp.FilesetResolver.forVisionTasks(V+'/wasm');
+  // eerst via de grafische kaart (snel), lukt dat niet dan via de processor
+  const mk=dg=>mp.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:dg},runningMode:'VIDEO',numFaces:1});
+  try{st.fl=await mk('GPU')}catch(e1){st.fl=await mk('CPU')}}}
  catch(e){console.warn(e);st.err=t.loadErr;st.msg='';view();return}
  st.samples=[];st.scanning=true;loop()}
 function stopCam(){cancelAnimationFrame(st.raf);if(st.stream){st.stream.getTracks().forEach(x=>x.stop());st.stream=null}}
