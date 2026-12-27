@@ -91,8 +91,15 @@ function snTranslate(to){kill();
  function walk(root){if(!root)return;if(root.nodeType===3){if(!skip(root.parentElement))txt(root);return}if(root.nodeType!==1||skip(root))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&skip(x)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n=root;
   do{if(n.nodeType===3)txt(n);else for(const a of AT)if(n.hasAttribute(a))att(n,a)}while((n=w.nextNode()))}
- async function one(s){busy.add(s);try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(PRE[s]||s));const j=await r.json();const out=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('');if(out)C[s]=out}catch(e){}busy.delete(s)}
- async function flush(){const L=[...Q];Q.clear();let k=0;const run=async()=>{while(k<L.length){const s=L[k++];await one(s);if(k%15===0)walk(document.body)}};await Promise.all(Array.from({length:12},run));save();walk(document.body);if(document.title&&ok(document.title)&&C[document.title])document.title=C[document.title]}
+ const GT='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(to)+'&dt=t';
+ const post=async q=>{const r=await fetch(GT,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(q)});if(!r.ok)throw new Error(r.status);const j=await r.json();return (j&&j[0]||[]).map(x=>x&&x[0]||'').join('')};
+ const C5='https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl='+encodeURIComponent(to);
+ const c5=async src=>{const r=await fetch(C5+'&'+src.map(x=>'q='+encodeURIComponent(x)).join('&'));if(!r.ok)throw new Error(r.status);let j=await r.json();if(src.length===1&&!Array.isArray(j[0]))j=[j];return j.map(x=>Array.isArray(x)?x[0]:x)};
+ // in bundels (een hele lijst per verzoek), anders blokkeert Google te veel losse verzoeken
+ async function bundle(L){const src=L.map(s=>(PRE[s]||s).replace(/\s*\n\s*/g,' '));try{const o=await c5(src);if(o.length===L.length){L.forEach((s,i)=>{const t=String(o[i]||'').trim();if(t)C[s]=t});return}}catch(e){}try{const out=(await post(src.join('\n'))).split('\n');if(out.length===L.length){L.forEach((s,i)=>{const t=out[i].trim();if(t)C[s]=t});return}}catch(e){await new Promise(r=>setTimeout(r,1500))}
+  if(L.length>1){const h=Math.ceil(L.length/2);await bundle(L.slice(0,h));await bundle(L.slice(h));return}try{const t=(await post(src[0])).trim();if(t)C[L[0]]=t}catch(e){}}
+ let busyF=false;async function flush(){if(busyF){clearTimeout(tm);tm=setTimeout(flush,300);return}busyF=true;try{const L=[...Q];Q.clear();L.forEach(s=>busy.add(s));
+  let ch=[],len=0;const go=async()=>{if(ch.length){await bundle(ch);walk(document.body)}ch=[];len=0};for(const s of L){const l=encodeURIComponent(PRE[s]||s).length+3;if(ch.length&&(len+l>5000||ch.length>=60))await go();ch.push(s);len+=l}await go();L.forEach(s=>busy.delete(s));save();walk(document.body);if(document.title&&ok(document.title)&&C[document.title])document.title=C[document.title]}finally{busyF=false}}
  walk(document.body);
  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(!skip(m.target.parentElement))txt(m.target)}else if(m.type==='attributes'){if(!skip(m.target))att(m.target,m.attributeName)}else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
  document.documentElement.setAttribute('data-sn-tr',to)}
