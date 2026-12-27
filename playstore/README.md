@@ -65,10 +65,10 @@ Strong Ninja is the training app for teens who want to get stronger, fitter and 
 - More than 25 languages
 Safe for teens: no ads, no diet or calorie advice, and your data is never sold.
 
-## 3. Afbeeldingen (in het zip-bestand strong-ninja-playstore.zip)
+## 3. Afbeeldingen (in deze map)
 - Icoon 512 x 512: `icon-512.png`
 - Feature graphic 1024 x 500: `feature-graphic-1024x500.png`
-- 8 gsm-screenshots 1080 x 1920: map `screenshots/` in het zip-bestand (in deze volgorde uploaden)
+- 8 gsm-screenshots 1080 x 1920, in deze volgorde uploaden: `screenshot-01_sports.png` tot en met `screenshot-08_lang.png`
 
 ## 4. Categorie en doelgroep
 - Categorie: Gezondheid en fitness
