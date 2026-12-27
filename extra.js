@@ -168,3 +168,6 @@ setInterval(()=>{paint();grab()},2000);})();
 
 // in de geïnstalleerde app (Play Store / startscherm) hoort de knop 'Oude versie' niet: die zou de browser openen
 (()=>{const app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||/^android-app:/.test(document.referrer||'')||/[?&]src=(pwa|twa)/.test(location.search);if(app){try{sessionStorage.setItem('sn_app','1')}catch(e){}}let inApp=app;try{inApp=inApp||sessionStorage.getItem('sn_app')==='1'}catch(e){}if(!inApp)return;const st=document.createElement('style');st.textContent='#snSwitch{display:none!important}';document.head.appendChild(st)})();
+
+// snelkoppelingen van het app-icoon: ?tab=train opent Train, #snSp springt naar Alle sporten
+(()=>{const q=new URLSearchParams(location.search);const tb=q.get('tab');if(!tb)return;const go=(n=0)=>{const b=document.getElementById(tb==='train'?'tTrain':tb==='prog'?'tProg':'tToday');if(!b){if(n<20)setTimeout(()=>go(n+1),300);return}b.click();if(location.hash==='#snSp'){const s=()=>{const c=document.getElementById('snSp');if(c)c.scrollIntoView({block:'start'});else if(n<20)setTimeout(s,300)};setTimeout(s,400)}};setTimeout(go,600)})();
