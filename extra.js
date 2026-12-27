@@ -92,7 +92,7 @@ function snTranslate(to){kill();
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:x=>x.nodeType===1&&skip(x)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n=root;
   do{if(n.nodeType===3)txt(n);else for(const a of AT)if(n.hasAttribute(a))att(n,a)}while((n=w.nextNode()))}
  async function one(s){busy.add(s);try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(to)+'&dt=t&q='+encodeURIComponent(PRE[s]||s));const j=await r.json();const out=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('');if(out)C[s]=out}catch(e){}busy.delete(s)}
- async function flush(){const L=[...Q];Q.clear();for(let i=0;i<L.length;i+=6)await Promise.all(L.slice(i,i+6).map(one));save();walk(document.body);if(document.title&&ok(document.title)&&C[document.title])document.title=C[document.title]}
+ async function flush(){const L=[...Q];Q.clear();let k=0;const run=async()=>{while(k<L.length){const s=L[k++];await one(s);if(k%15===0)walk(document.body)}};await Promise.all(Array.from({length:12},run));save();walk(document.body);if(document.title&&ok(document.title)&&C[document.title])document.title=C[document.title]}
  walk(document.body);
  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(!skip(m.target.parentElement))txt(m.target)}else if(m.type==='attributes'){if(!skip(m.target))att(m.target,m.attributeName)}else m.addedNodes.forEach(walk)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
  document.documentElement.setAttribute('data-sn-tr',to)}
