@@ -107,14 +107,14 @@ function snTranslate(to){kill();
 {const c=cur();if(c&&c!=='nl'&&c!=='en'){let pend=false;const scan=()=>{pend=false;document.querySelectorAll('h1,h2,b,span,div,a,title').forEach(el=>{if(!el.classList.contains('notranslate')&&el.childElementCount===0&&/^\s*Strong Ninja\s*$/.test(el.textContent))el.classList.add('notranslate')})};new MutationObserver(()=>{if(!pend){pend=true;setTimeout(scan,700)}}).observe(document.body,{childList:true,subtree:true});scan()}}
 // ---- platform: playstore / oud / nieuw ----
 const OLD='https://galloping-friendly-cabinet-609.vscodeedu.app';
-const plat=()=>{if(location.origin===OLD)return 'oud';try{if(document.referrer.indexOf('android-app://')===0||/[?&]src=twa/.test(location.search))sessionStorage.setItem('sn_twa','1');if(sessionStorage.getItem('sn_twa'))return 'playstore'}catch(e){}return 'nieuw'};
+const plat=()=>{if(location.origin===OLD)return 'oud';try{const r=document.referrer||'';if(r.indexOf('android-app://')===0||/[?&]src=twa/.test(location.search))sessionStorage.setItem('sn_twa','1');if(/vscodeedu\.app|vscode\.dev|vscodeedu\.com/.test(r)||/[?&]src=vs\b/.test(location.search))sessionStorage.setItem('sn_vs','1');if(sessionStorage.getItem('sn_twa'))return 'playstore';if(sessionStorage.getItem('sn_vs'))return 'oud'}catch(e){}return 'nieuw'};
 const P=plat();let lastW=0;
 setInterval(async()=>{try{const S=window.SN_AUTH;if(!S||!S.ready||!S.ready()||!S.fb)return;const {F,db,auth}=S.fb();const u=auth.currentUser;if(!u||Date.now()-lastW<300000)return;lastW=Date.now();
  await F.setDoc(F.doc(db,'accounts',u.uid),{plat:P,platAt:F.serverTimestamp(),['p_'+P]:F.serverTimestamp()},{merge:true})}catch(e){}},5000);
 // admin: label achter de naam in de spelerslijst
-let PM=null,pmAt=0;const ms=v=>v&&v.toMillis?v.toMillis():0;const NM={playstore:'Play Store',oud:'oud',nieuw:'nieuw'};
-function tag(a){if(!a)return '';const ps=['playstore','oud','nieuw'].filter(p=>a['p_'+p]);if(!ps.length)return a.plat?NM[a.plat]||'':'';if(ps.length===1)return NM[ps[0]];
- const last=ps.slice().sort((x,y)=>ms(a['p_'+y])-ms(a['p_'+x]))[0];return T('laatst in: ','last in: ')+NM[last]}
+let PM=null,pmAt=0;const ms=v=>v&&v.toMillis?v.toMillis():0;const NM={playstore:'📱 Play Store',vs:'💻 VS Code',github:'🌐 GitHub'};const ALIAS={oud:'vs',nieuw:'github'};
+function tag(a){if(!a)return '';const tm={};for(const k of ['playstore','vs','github','oud','nieuw']){const v=ms(a['p_'+k]);if(!v)continue;const n=ALIAS[k]||k;tm[n]=Math.max(tm[n]||0,v)}const ps=Object.keys(tm);if(!ps.length){const n=ALIAS[a.plat]||a.plat;return NM[n]||''}
+ ps.sort((x,y)=>tm[y]-tm[x]);if(ps.length===1)return NM[ps[0]];return T('laatst: ','last: ')+NM[ps[0]]+' · '+T('ook: ','also: ')+ps.slice(1).map(p=>NM[p]).join(', ')}
 async function deco(){const bx=document.querySelector('.socAdm:not([hidden])');if(!bx)return;const rows=[...bx.querySelectorAll('.socRow')].filter(r=>!r.dataset.pl&&r.querySelector('[data-ai]'));if(!rows.length)return;
  if(!PM||Date.now()-pmAt>30000){try{const {F,db}=window.SN_AUTH.fb();const s=await F.getDocs(F.collection(db,'accounts'));PM={};s.docs.forEach(d=>PM[d.id]=d.data());pmAt=Date.now()}catch(e){return}}
  rows.forEach(r=>{r.dataset.pl='1';const s=tag(PM[r.querySelector('[data-ai]').dataset.ai]);const b=r.querySelector('.socN b');if(s&&b)b.insertAdjacentHTML('afterend',`<span class="snPlat notranslate">${s}</span>`)})}
