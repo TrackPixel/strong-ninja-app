@@ -15,7 +15,7 @@ function switchNow(){const w=window.open(otherP+'?switch=1','_blank');if(!w){loc
 // ontvangen in het nieuwe tabblad
 if(new URLSearchParams(location.search).get('switch')==='1'&&window.opener){const h=async e=>{if(e.origin!==other||!e.data||!('snAuth' in e.data))return;window.removeEventListener('message',h);
  try{const rows=(e.data.snAuth||[]).filter(r=>r&&String(r.fbase_key).startsWith('firebase:authUser:'));if(rows.length)await writeAuth(rows);for(const[k,v]of Object.entries(e.data.snTrust||{}))if(/^sn_(trust|tok|first|later|soft)_/.test(k))localStorage.setItem(k,String(v))}catch(x){}
- location.replace(location.pathname)};window.addEventListener('message',h);setTimeout(()=>{try{window.opener.postMessage({snHello:1},other)}catch(x){}},300);setTimeout(()=>{if(location.search.includes('switch=1'))history.replaceState(null,'',location.pathname)},8000)}
+ location.replace(location.origin+location.pathname)};window.addEventListener('message',h);setTimeout(()=>{try{window.opener.postMessage({snHello:1},other)}catch(x){}},300);setTimeout(()=>{if(location.search.includes('switch=1'))history.replaceState(null,'',location.origin+location.pathname)},8000)}
 // knop om op elk moment te wisselen
 const ui=()=>{const b=document.createElement('button');b.type='button';b.id='snSwitch';b.textContent=en()?'🔁 Other version':'🔁 Andere versie';b.title=isOld?'GitHub':'VS Code';
  b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:2600;border:0;border-radius:999px;padding:8px 12px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);'+'background:rgba(20,20,20,.75);color:#fff';
