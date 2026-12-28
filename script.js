@@ -839,7 +839,7 @@ ov.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)r
  if(a==='apno'){apState='no';view()}
  if(a==='later'&&user){const n=+LS.g(kk('later',user.email))||0;if(n<3){LS.s(kk('later',user.email),String(n+1));LS.s(kk('first',user.email),String(Date.now()-GRACE+864e5));if(waitUnsub){waitUnsub();waitUnsub=null}waitTok='';onUser(user)}return}
  if(a==='google'){busy=true;view();try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await A.signInWithPopup(auth,p)}catch(x){if(x.code==='auth/popup-blocked'||x.code==='auth/operation-not-supported-in-this-environment'){await A.signInWithRedirect(auth,p);return}throw x}}catch(x){err=(x.code==='auth/popup-closed-by-user'||x.code==='auth/cancelled-popup-request')?'':errTxt(x.code)}busy=false;if(!ov.hidden)view();return}
- if(a==='home'){apTok='';apState='';history.replaceState(null,'',location.pathname);onUser(auth.currentUser)}});
+ if(a==='home'){apTok='';apState='';history.replaceState(null,'',location.origin+location.pathname);onUser(auth.currentUser)}});
 // ---- header: naam, uitloggen, admin-band en tellers ----
 const isAdmin=()=>!!(user&&norm(user.email)===ADMIN&&trusted(user.email));
 function paintPill(){if(!user||waitTok||!trusted(user.email)){pill.hidden=true;return}pill.hidden=false;const adm=isAdmin();
